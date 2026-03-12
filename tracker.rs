@@ -78,4 +78,29 @@ impl Tracker {
                 bit_only, bor_only
             );
         }
+
+        let cutoff = chrono::Utc::now().timestamp_millis() - 240_000;
+        let mut unmatched_bit_sample: Vec<String> = Vec::new();
+        let mut unmatched_bor_sample: Vec<String> = Vec::new();
+
+        self.entries.retain(|hash, e| {
+            let newest = e.bit_at.max(e.bor_at).unwrap_or(0);
+            if newest <= cutoff {
+                if e.bit_at.is_some() && e.bor_at.is_none() {
+                    unmatched_bit_sample.push(hash.clone());
+                }
+                if e.bor_at.is_some() && e.bit_at.is_none() {
+                    unmatched_bor_sample.push(hash.clone());
+                }
+                return false;
+            }
+            true
+        });
+
+        if !unmatched_bit_sample.is_empty() {
+            warn!("Unmatched bit-only : {:?}", unmatched_bit_sample.len());
+        }
+        if !unmatched_bor_sample.is_empty() {
+            warn!("Unmatched bor-only : {:?}", unmatched_bor_sample.len());
+        }
     }
